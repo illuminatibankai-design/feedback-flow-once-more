@@ -31,7 +31,7 @@ import { db, storage } from '@/lib/firebase';
 const postSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
   content: z.string().min(10, 'Content must be at least 10 characters.'),
-  media: z.any().refine((files) => files?.length > 0, 'Image or video is required.'),
+  media: z.any().refine((files) => files?.length > 0, 'Image is required.'),
 });
 
 export default function PostPage() {
@@ -151,7 +151,7 @@ export default function PostPage() {
                 name="media"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Image/Video</FormLabel>
+                    <FormLabel>Image</FormLabel>
                     <FormControl>
                       <div className="relative border-2 border-dashed border-muted-foreground/50 rounded-lg p-8 flex flex-col justify-center items-center text-center hover:border-primary transition-colors">
                         <Upload className="h-10 w-10 text-muted-foreground" />
@@ -161,7 +161,7 @@ export default function PostPage() {
                         <Input
                           type="file"
                           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                          accept="image/*,video/*"
+                          accept="image/*"
                           {...fileRef}
                           onChange={(e) => {
                             field.onChange(e.target.files);
