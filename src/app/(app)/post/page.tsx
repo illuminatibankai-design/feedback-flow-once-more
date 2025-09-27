@@ -29,7 +29,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { db, storage } from '@/lib/firebase';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth';
 
 const postSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
@@ -38,7 +37,6 @@ const postSchema = z.object({
 });
 
 export default function PostPage() {
-  const { user } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   const [fileName, setFileName] = useState('');
@@ -56,19 +54,10 @@ export default function PostPage() {
   const fileRef = form.register('media');
 
   async function onSubmit(values: z.infer<typeof postSchema>) {
-    if (!user) {
-        toast({
-            title: 'Error',
-            description: 'You must be logged in to create a post.',
-            variant: 'destructive',
-        });
-        return;
-    }
-
     setIsSubmitting(true);
     try {
       const file = values.media[0];
-      const storageRef = ref(storage, `posts/${user.uid}/${Date.now()}_${file.name}`);
+      const storageRef = ref(storage, `posts/${Date.now()}_${file.name}`);
       const snapshot = await uploadBytes(storageRef, file);
       const downloadURL = await getDownloadURL(snapshot.ref);
 
@@ -77,8 +66,8 @@ export default function PostPage() {
         content: values.content,
         imageUrl: downloadURL,
         author: {
-          name: user.displayName || 'Anonymous',
-          avatar: user.photoURL || `https://picsum.photos/seed/${user.uid}/100/100`,
+          name: 'Anonymous',
+          avatar: `https://picsum.photos/seed/anonymous/100/100`,
         },
         likes: 0,
         comments: 0,
@@ -104,14 +93,6 @@ export default function PostPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }
-  
-  if (!user) {
-    return (
-        <div className="container mx-auto p-4 flex justify-center items-center h-full">
-            <p>You must be logged in to create a post.</p>
-        </div>
-    )
   }
 
   return (

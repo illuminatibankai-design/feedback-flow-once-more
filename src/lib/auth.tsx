@@ -1,56 +1,19 @@
 
 'use client';
 
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { auth } from './firebase';
-import { usePathname, useRouter } from 'next/navigation';
-import { redirect } from 'next/navigation'
-
+import { createContext, useContext, ReactNode } from 'react';
 
 type AuthContextType = {
-  user: User | null;
+  user: null;
   loading: boolean;
 };
 
-const AuthContext = createContext<AuthContextType>({ user: null, loading: true });
+const AuthContext = createContext<AuthContextType>({ user: null, loading: false });
 
-const PROTECTED_ROUTES = ['/feed', '/post', 'vote', '/chat', '/profile', '/company-feedback'];
-const PUBLIC_ROUTES = ['/login', '/signup'];
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const router = useRouter();
-  const pathname = usePathname();
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (loading) return;
-
-    const isProtectedRoute = PROTECTED_ROUTES.some(route => pathname.startsWith(route));
-    const isPublicRoute = PUBLIC_ROUTES.includes(pathname);
-
-    if (!user && isProtectedRoute) {
-      router.push('/login');
-    }
-    
-    if (user && isPublicRoute) {
-        router.push('/feed');
-    }
-
-  }, [user, loading, router, pathname]);
-
   return (
-    <AuthContext.Provider value={{ user, loading }}>
+    <AuthContext.Provider value={{ user: null, loading: false }}>
         {children}
     </AuthContext.Provider>
   );
