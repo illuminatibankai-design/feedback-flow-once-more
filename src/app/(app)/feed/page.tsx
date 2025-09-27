@@ -56,10 +56,14 @@ export default function FeedPage() {
   }, []);
 
   const handleLike = async (postId: string) => {
-    const postRef = doc(db, 'posts', postId);
-    await updateDoc(postRef, {
-      likes: increment(1),
-    });
+    try {
+        const postRef = doc(db, 'posts', postId);
+        await updateDoc(postRef, {
+        likes: increment(1),
+        });
+    } catch (error) {
+        console.error("Error liking post: ", error);
+    }
   };
 
   return (
@@ -74,7 +78,7 @@ export default function FeedPage() {
       </header>
       <div className="space-y-8">
         {loading &&
-          Array.from({ length: 2 }).map((_, index) => (
+          Array.from({ length: 3 }).map((_, index) => (
             <Card
               key={index}
               className="bg-background/50 backdrop-blur-lg border border-foreground/10 overflow-hidden"
@@ -86,17 +90,16 @@ export default function FeedPage() {
                   <Skeleton className="h-4 w-[200px]" />
                 </div>
               </CardHeader>
-              <Skeleton className="w-full aspect-video" />
-              <CardContent className="pt-6">
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-full mt-2" />
+              <CardContent>
+                 <Skeleton className="h-4 w-full mb-4" />
+                 <Skeleton className="h-4 w-4/5" />
               </CardContent>
-              <CardFooter className="flex justify-between">
+              <Skeleton className="w-full aspect-video" />
+              <CardFooter className="flex justify-between mt-4">
                 <div className="flex gap-4">
                   <Skeleton className="h-8 w-20" />
                   <Skeleton className="h-8 w-20" />
                 </div>
-                <Skeleton className="h-8 w-24" />
               </CardFooter>
             </Card>
           ))}
@@ -124,6 +127,9 @@ export default function FeedPage() {
                 </p>
               </div>
             </CardHeader>
+             <CardContent>
+              <p>{post.content}</p>
+            </CardContent>
             {post.imageUrl && (
               <div className="relative w-full aspect-video">
                 <Image
@@ -135,10 +141,7 @@ export default function FeedPage() {
                 />
               </div>
             )}
-            <CardContent className="pt-6">
-              <p>{post.content}</p>
-            </CardContent>
-            <CardFooter className="flex justify-between">
+            <CardFooter className="flex justify-between mt-4">
               <div className="flex gap-4 text-muted-foreground">
                 <Button
                   variant="ghost"

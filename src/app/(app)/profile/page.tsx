@@ -1,16 +1,65 @@
+'use client';
+
 import Image from 'next/image';
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { MessageCircle, ThumbsUp, User, Mail, Edit } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  collection,
+  onSnapshot,
+  query,
+  orderBy,
+  where,
+} from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { User, Mail, Edit } from 'lucide-react';
+
+interface Post {
+  id: string;
+  author: { name: string; avatar: string };
+  title: string;
+  content: string;
+  imageUrl: string;
+  likes: number;
+  comments: number;
+  createdAt: any;
+}
 
 export default function ProfilePage() {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  
   // In a real app, this would come from a user context or API call
   const user = {
     name: 'Cyber_Synth',
     email: 'synth@example.com',
     avatar: 'https://picsum.photos/seed/avatar2/200/200',
   };
+
+  useEffect(() => {
+    const q = query(
+      collection(db, 'posts'),
+      where('author.name', '==', user.name),
+      orderBy('createdAt', 'desc')
+    );
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const postsData: Post[] = [];
+      querySnapshot.forEach((doc) => {
+        postsData.push({ id: doc.id, ...doc.data() } as Post);
+      });
+      setPosts(postsData);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user.name]);
 
   return (
     <div className="container mx-auto p-4 text-foreground">
@@ -58,11 +107,62 @@ export default function ProfilePage() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="posts" className="mt-6">
-          <Card className="bg-background/50 backdrop-blur-lg border border-foreground/10">
-            <CardContent className="p-6 text-center text-muted-foreground">
-              <p>Your created posts will appear here.</p>
-            </CardContent>
-          </Card>
+          <div className="space-y-8">
+            {posts.length > 0 ? (
+              posts.map((post) => (
+                <Card
+                  key={post.id}
+                  className="bg-background/50 backdrop-blur-lg border border-foreground/10 overflow-hidden"
+                >
+                  <CardHeader>
+                    <CardTitle className="font-headline text-xl text-primary">
+                      {post.title}
+                    </CardTitle>
+                  </CardHeader>
+                  {post.imageUrl && (
+                    <div className="relative w-full aspect-video">
+                      <Image
+                        src={post.imageUrl}
+                        alt={post.title}
+                        fill
+                        className="object-cover"
+                        data-ai-hint="futuristic city"
+                      />
+                    </div>
+                  )}
+                  <CardContent className="pt-6">
+                    <p>{post.content}</p>
+                  </CardContent>
+                  <CardFooter className="flex justify-between">
+                    <div className="flex gap-4 text-muted-foreground">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="flex items-center gap-2"
+                        disabled
+                      >
+                        <ThumbsUp className="h-4 w-4" /> {post.likes}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="flex items-center gap-2"
+                        disabled
+                      >
+                        <MessageCircle className="h-4 w-4" /> {post.comments}
+                      </Button>
+                    </div>
+                  </CardFooter>
+                </Card>
+              ))
+            ) : (
+              <Card className="bg-background/50 backdrop-blur-lg border border-foreground/10">
+                <CardContent className="p-6 text-center text-muted-foreground">
+                  <p>Your created posts will appear here.</p>
+                </CardContent>
+              </Card>
+            )}
+          </div>
         </TabsContent>
         <TabsContent value="feedback" className="mt-6">
           <Card className="bg-background/50 backdrop-blur-lg border border-foreground/10">

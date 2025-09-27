@@ -27,15 +27,17 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { db, storage } from '@/lib/firebase';
+import { useRouter } from 'next/navigation';
 
 const postSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
   content: z.string().min(10, 'Content must be at least 10 characters.'),
-  media: z.any().refine((files) => files?.length > 0, 'Image is required.'),
+  media: z.any().refine((files) => files?.length === 1, 'Image is required.'),
 });
 
 export default function PostPage() {
   const { toast } = useToast();
+  const router = useRouter();
   const [fileName, setFileName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -44,6 +46,7 @@ export default function PostPage() {
     defaultValues: {
       title: '',
       content: '',
+      media: undefined,
     },
   });
 
@@ -79,6 +82,7 @@ export default function PostPage() {
       });
       form.reset();
       setFileName('');
+      router.push('/feed');
     } catch (error) {
       console.error('Error creating post:', error);
       toast({
