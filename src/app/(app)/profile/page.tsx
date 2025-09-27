@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, ThumbsUp, User, Mail, Edit } from 'lucide-react';
+import { MessageCircle, ThumbsUp, User, Mail, Edit, LogOut } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -18,8 +18,11 @@ import {
   orderBy,
   where,
 } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { db, auth } from '@/lib/firebase';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/lib/auth';
+import { signOut } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 
 interface Post {
   id: string;
@@ -33,40 +36,55 @@ interface Post {
 }
 
 export default function ProfilePage() {
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
-  
-  // In a real app, this would come from a user context or API call
-  const user = {
-    name: 'Cyber_Synth',
-    email: 'synth@example.com',
-    avatar: 'https://picsum.photos/seed/avatar2/200/200',
-  };
 
   useEffect(() => {
-    const q = query(
-      collection(db, 'posts'),
-      where('author.name', '==', user.name),
-      orderBy('createdAt', 'desc')
-    );
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const postsData: Post[] = [];
-      querySnapshot.forEach((doc) => {
-        postsData.push({ id: doc.id, ...doc.data() } as Post);
+    if (user) {
+      const q = query(
+        collection(db, 'posts'),
+        where('author.name', '==', user.displayName),
+        orderBy('createdAt', 'desc')
+      );
+      const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const postsData: Post[] = [];
+        querySnapshot.forEach((doc) => {
+          postsData.push({ id: doc.id, ...doc.data() } as Post);
+        });
+        setPosts(postsData);
+        setLoading(false);
+      }, (error) => {
+        console.error("Error fetching posts: ", error);
+        setLoading(false);
       });
-      setPosts(postsData);
-      setLoading(false);
-    });
 
-    return () => unsubscribe();
-  }, [user.name]);
+      return () => unsubscribe();
+    } else if (!authLoading) {
+        setLoading(false);
+    }
+  }, [user, authLoading]);
+  
+  const handleLogout = async () => {
+    await signOut(auth);
+    router.push('/login');
+  }
+
+  if (authLoading || loading) {
+      return <div className="flex items-center justify-center h-screen">Loading profile...</div>
+  }
+  
+  if (!user) {
+      return <div className="flex items-center justify-center h-screen">Please login to see your profile.</div>
+  }
 
   return (
     <div className="container mx-auto p-4 text-foreground">
       <header className="flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-6 mb-10">
         <div className="relative h-32 w-32 shrink-0">
           <Image
-            src={user.avatar}
+            src={user.photoURL || `https://picsum.photos/seed/${user.uid}/200/200`}
             alt="User avatar"
             fill
             className="rounded-full object-cover border-4 border-primary shadow-neon-primary"
@@ -75,19 +93,29 @@ export default function ProfilePage() {
         </div>
         <div className="text-center sm:text-left">
           <h1 className="text-4xl font-headline font-bold text-primary">
-            {user.name}
+            {user.displayName}
           </h1>
           <p className="text-muted-foreground flex items-center justify-center sm:justify-start gap-2">
             <Mail className="h-4 w-4" />
             {user.email}
           </p>
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-4 border-secondary text-secondary hover:bg-secondary hover:text-secondary-foreground hover:shadow-neon-secondary transition-all duration-300 active:scale-95"
-          >
-            <Edit className="mr-2 h-4 w-4" /> Edit Profile
-          </Button>
+          <div className="flex gap-2 mt-4">
+             <Button
+                variant="outline"
+                size="sm"
+                className="border-secondary text-secondary hover:bg-secondary hover:text-secondary-foreground hover:shadow-neon-secondary transition-all duration-300 active:scale-95"
+              >
+                <Edit className="mr-2 h-4 w-4" /> Edit Profile
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleLogout}
+                className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground transition-all duration-300 active:scale-95"
+              >
+                <LogOut className="mr-2 h-4 w-4" /> Logout
+              </Button>
+          </div>
         </div>
       </header>
 
