@@ -208,7 +208,11 @@ const companies = [
   'Twitter (X)',
   'Pinterest',
   'Snap',
-  'LinkedIn'
+  'LinkedIn',
+  'TikTok',
+  'Zoom',
+  'Intel',
+  'AMD'
 ];
 
 const feedbackSchema = z.object({
