@@ -4,6 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { Upload } from 'lucide-react';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -24,6 +26,7 @@ import {
 } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
+import { db, storage } from '@/lib/firebase';
 
 const postSchema = z.object({
   title: z.string().min(5, 'Title must be at least 5 characters.'),
@@ -34,6 +37,7 @@ const postSchema = z.object({
 export default function PostPage() {
   const { toast } = useToast();
   const [fileName, setFileName] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const form = useForm<z.infer<typeof postSchema>>({
     resolver: zodResolver(postSchema),
@@ -45,16 +49,46 @@ export default function PostPage() {
 
   const fileRef = form.register('media');
 
-  function onSubmit(values: z.infer<typeof postSchema>) {
-    console.log(values);
-    toast({
-      title: 'Post Created!',
-      description: 'Your concept has been shared with the community.',
-      variant: 'default',
-      className: 'bg-secondary text-secondary-foreground border-secondary-foreground/20'
-    });
-    form.reset();
-    setFileName('');
+  async function onSubmit(values: z.infer<typeof postSchema>) {
+    setIsSubmitting(true);
+    try {
+      const file = values.media[0];
+      const storageRef = ref(storage, `posts/${Date.now()}_${file.name}`);
+      const snapshot = await uploadBytes(storageRef, file);
+      const downloadURL = await getDownloadURL(snapshot.ref);
+
+      await addDoc(collection(db, 'posts'), {
+        title: values.title,
+        content: values.content,
+        imageUrl: downloadURL,
+        // This is a placeholder. In a real app you'd get the current user.
+        author: {
+          name: 'Cyber_Synth',
+          avatar: 'https://picsum.photos/seed/avatar2/100/100',
+        },
+        likes: 0,
+        comments: 0,
+        createdAt: serverTimestamp(),
+      });
+      
+      toast({
+        title: 'Post Created!',
+        description: 'Your concept has been shared with the community.',
+        variant: 'default',
+        className: 'bg-secondary text-secondary-foreground border-secondary-foreground/20'
+      });
+      form.reset();
+      setFileName('');
+    } catch (error) {
+      console.error('Error creating post:', error);
+      toast({
+        title: 'Error',
+        description: 'There was an error creating your post. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -84,6 +118,7 @@ export default function PostPage() {
                       <Input
                         placeholder="e.g., Personal Drone Companion"
                         {...field}
+                        disabled={isSubmitting}
                       />
                     </FormControl>
                     <FormMessage />
@@ -103,6 +138,7 @@ export default function PostPage() {
                         className="resize-none"
                         rows={6}
                         {...field}
+                        disabled={isSubmitting}
                       />
                     </FormControl>
                     <FormMessage />
@@ -131,6 +167,7 @@ export default function PostPage() {
                             field.onChange(e.target.files);
                             setFileName(e.target.files?.[0]?.name || '');
                           }}
+                          disabled={isSubmitting}
                         />
                       </div>
                     </FormControl>
@@ -142,8 +179,9 @@ export default function PostPage() {
               <Button
                 type="submit"
                 className="w-full text-lg h-12 bg-gradient-to-r from-primary to-secondary text-primary-foreground font-bold active:scale-95 transition-transform duration-150"
+                disabled={isSubmitting}
               >
-                Create Post
+                {isSubmitting ? 'Creating Post...' : 'Create Post'}
               </Button>
             </form>
           </Form>
