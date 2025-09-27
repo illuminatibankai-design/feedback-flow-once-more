@@ -39,6 +39,7 @@ export default function FeedPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setLoading(true);
     const q = query(collection(db, 'posts'), orderBy('createdAt', 'desc'));
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const postsData: Post[] = [];
@@ -47,6 +48,9 @@ export default function FeedPage() {
       });
       setPosts(postsData);
       setLoading(false);
+    }, (error) => {
+        console.error("Error fetching posts: ", error);
+        setLoading(false);
     });
 
     return () => unsubscribe();
