@@ -52,6 +52,9 @@ export default function SignupPage() {
       await updateProfile(userCredential.user, {
         displayName: values.displayName
       });
+
+      // Reload the user to get the updated profile
+      await userCredential.user.reload();
       
       toast({
         title: 'Account Created!',

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -103,6 +104,14 @@ export default function PostPage() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+  
+  if (!user) {
+    return (
+        <div className="container mx-auto p-4 flex justify-center items-center h-full">
+            <p>You must be logged in to create a post.</p>
+        </div>
+    )
   }
 
   return (
